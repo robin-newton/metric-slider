@@ -1,0 +1,10 @@
+{
+  "name": "Metric slider",
+  "short_name": "Metric",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffd52e",
+  "theme_color": "#ffd52e",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}

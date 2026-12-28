@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Metric slider</title>
+<meta name="claude:search" content="A slide-rule style unit converter. Drag a yellow strip, or type in either box, to convert distance, temperature, weight, area, volume, speed, pressure, biomass and frequency between metric and US units. Everyday objects are pinned to the scale, with a mental-math shortcut for each pair. A powers of ten view shows scientific notation, names, prefixes and sense of size. A practice mode quizzes estimates and sizes. Also: metric conversion slider, unit calculator, scientific notation helper.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffd52e"><meta name="apple-mobile-web-app-title" content="Metric slider">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd52e,#0d3b40);--ink:light-dark(#15282b,#f3f1e4);--stock:light-dark(#ffffff,#08282c);--strip:light-dark(#fff4b8,#f6dc5a);--met:light-dark(#0b4f56,#86dfe4);--imp:light-dark(#ab2a12,#ffa58d);--line:light-dark(#15282b55,#f3f1e455);--hair:#e0261b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 Overpass,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1180px;margin:auto;padding:clamp(18px,3vw,36px) max(16px,3vw) 56px}
+h1,h2,p{margin:0}h1{font-size:34px;line-height:1.05;font-weight:800}h2{font-size:22px;line-height:1.2;font-weight:800;margin-bottom:10px}
+button,select,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--hair);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+
+<style>
+header{position:relative}#prac{position:absolute;right:0;top:-5px;min-height:44px;padding:4px 18px;border:2px solid var(--ink);border-radius:6px;background:var(--stock);font-weight:600;font-size:16px}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:16px 0 14px}
+@media(max-width:600px){nav{grid-template-columns:repeat(3,minmax(0,1fr))}#tabs button{font-size:15px;padding:4px 1px}nav button:last-child{grid-column:1/-1}}
+nav button{min-height:44px;border:2px solid var(--ink);background:none;border-radius:6px;font-weight:600;font-size:16px;padding:4px 6px;line-height:1.15}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<header><h1>Metric slider</h1><button id="prac">Practice</button></header>
+<nav id="tabs" aria-label="What to convert"></nav>
+
+<style>
+#rule{background:var(--stock);border-radius:12px;padding:clamp(12px,2vw,22px) 0;box-shadow:0 5px 0 var(--line)}
+.row{display:flex;align-items:center;gap:12px;padding:0 clamp(14px,2.5vw,28px)}
+.row label,.row .lab{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.big{flex:1;width:100%;border:0;border-bottom:2px dashed transparent;background:none;font-weight:800;font-size:clamp(38px,8vw,68px);line-height:1.15;padding:4px 0 0;border-radius:0;font-variant-numeric:tabular-nums}
+.big:hover,.big:focus{border-bottom-color:currentColor}
+.t{color:var(--met)}.b{color:var(--imp)}
+.row select{flex:0 1 210px;min-height:48px;border:2px solid currentColor;border-radius:6px;background:var(--stock);font-weight:600;font-size:17px;padding:4px 8px}
+#pow{flex:1;display:flex;align-items:flex-start;font-weight:800;font-size:clamp(38px,8vw,68px);line-height:1.15;white-space:nowrap;padding-top:4px}
+#exp{width:1.9em;font-size:.6em;font-weight:800;border:0;border-bottom:2px dashed currentColor;background:none;line-height:1.1;padding:0;margin-left:2px}
+#coef{font-weight:600}
+.step{min-width:62px;min-height:48px;border:2px solid currentColor;background:none;border-radius:6px;font-weight:800;font-size:18px}
+#words{flex:0 1 auto;max-width:45%;font-weight:600;font-size:18px;line-height:1.2;text-align:right}
+#tape{position:relative;height:190px;margin:8px 0;background:var(--strip);cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;overflow:hidden;box-shadow:inset 0 5px 5px -4px #0007,inset 0 -5px 5px -4px #0007}
+#tape:active{cursor:grabbing}#tape svg{display:block;width:100%;height:100%}
+#tape text{font:600 15px Overpass,"Segoe UI",sans-serif;text-anchor:middle;paint-order:stroke;stroke:var(--strip);stroke-width:6px;stroke-linejoin:round}
+#tape .o{font-size:14px;font-weight:400;fill:#15282b}
+#say{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between;margin-top:18px;font-size:20px;line-height:1.35}
+#say p{flex:1 1 300px;font-weight:600}
+#copy{min-height:44px;padding:4px 16px;border:2px solid var(--ink);border-radius:6px;background:none;font-weight:600;font-size:16px}
+.hint{font-size:15px;margin-top:6px}
+</style>
+<style>
+#quiz,#after{display:none;padding:0 clamp(14px,2.5vw,28px)}
+.pr #quiz{display:block}.pr.shown #after{display:block}
+.pr #topRow,.pr #powRow,.pr .row.b,.pr #say,.pr #hint,.pr #more,.pr:not(.shown) #tape{display:none}
+.pr #tape{margin:18px 0}
+#quiz{min-height:150px}#ask{font-weight:800;font-size:clamp(26px,4.4vw,40px);line-height:1.12;margin:4px 0 16px;text-wrap:balance}
+#qf{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#guess{width:min(190px,45vw);min-height:52px;font-size:28px;font-weight:800;color:var(--met);background:none;border:2px solid currentColor;border-radius:6px;padding:4px 12px}
+#gu{font-weight:600;font-size:20px;margin-right:8px}
+.act{min-height:52px;padding:4px 22px;border:2px solid var(--ink);border-radius:6px;background:var(--ink);color:var(--stock);font-weight:600}
+.act.alt{background:none;color:var(--ink)}
+#opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#opts button{min-height:56px;text-align:left;border:2px solid var(--ink);border-radius:6px;background:none;font-weight:600;padding:8px 14px;line-height:1.25;color:var(--ink)}
+#opts button:disabled{cursor:default}#opts small{display:block;font-size:15px;font-weight:400}
+#opts .yes{background:var(--met);border-color:var(--met);color:var(--stock)}#opts .no{border-color:var(--imp);color:var(--imp);border-style:dashed}
+#tip{margin-top:12px;font-weight:600}
+#after h2{font-size:28px;margin:0 0 4px}#after h3{font-size:17px;font-weight:600;margin:14px 0 6px}
+#go{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:18px}
+@media(max-width:560px){#opts{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="rule" aria-label="Converter">
+  <div id="quiz"><p id="ask"></p>
+    <form id="qf"><input id="guess" aria-label="Your estimate" inputmode="decimal" autocomplete="off"><span id="gu"></span><button class="act" id="check">Check</button><button class="act alt" type="button" id="help">Show the shortcut</button></form>
+    <div id="opts"></div><p id="tip"></p></div>
+  <div class="row t" id="topRow"><label for="topN">Metric amount</label><input class="big" id="topN" inputmode="text" autocomplete="off" spellcheck="false"><label for="topU">Metric unit</label><select id="topU"></select></div>
+  <div class="row t" id="powRow" hidden><div id="pow"><span id="coef"></span><span>10</span><label for="exp">Exponent</label><input id="exp" inputmode="text" autocomplete="off"></div><button class="step" id="down" aria-label="Divide by ten">÷ 10</button><button class="step" id="up" aria-label="Multiply by ten">× 10</button></div>
+  <div id="tape" role="slider" tabindex="0" aria-label="Conversion strip"><svg aria-hidden="true"></svg></div>
+  <div class="row b"><label for="botN">Converted amount</label><input class="big" id="botN" inputmode="text" autocomplete="off" spellcheck="false"><label for="botU">Converted unit</label><select id="botU"></select><div id="words" hidden></div></div>
+  <div id="after"><div id="fb" aria-live="polite"></div><div id="go"><button class="act" id="next">Next question</button><span id="score"></span></div></div>
+</section>
+<div id="say"><p id="line" aria-live="off"></p><button id="copy">Copy sentence</button></div>
+<p class="hint" id="hint"></p>
+
+<style>
+#more{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px clamp(20px,3vw,40px);margin-top:34px}
+#more section{border-top:4px solid var(--ink);padding-top:12px}
+#more h3{margin:14px 0 6px;font-size:17px;font-weight:600}#more h3:first-of-type{margin-top:0}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:600}
+.chain i{font-style:normal;background:var(--ink);color:var(--bg);border-radius:5px;padding:4px 9px 2px}
+.chk{font-size:16px;margin-top:5px}
+.list{list-style:none;margin:0;padding:0}
+.list li{border-bottom:1px solid var(--line)}
+.list li>div,.list button{display:flex;width:100%;gap:12px;justify-content:space-between;align-items:baseline;padding:8px 0;text-align:left;background:none;border:0;min-height:44px}
+.list span:last-child{text-align:right;font-weight:600;flex:0 0 auto;max-width:60%;font-variant-numeric:tabular-nums}
+.list button:hover span:first-child{text-decoration:underline}
+.list .near{background:var(--ink);color:var(--bg);padding-inline:10px;border-radius:5px}
+.note{font-size:15px;margin-top:10px}
+#cmp{min-height:44px;border:2px solid var(--ink);border-radius:6px;background:var(--bg);font-weight:600;font-size:16px;padding:4px 8px}
+.huge{font-size:34px;font-weight:800;line-height:1.1;margin:10px 0 6px;overflow-wrap:anywhere}
+@media(max-width:940px){#more{grid-template-columns:repeat(2,minmax(0,1fr))}#more section:last-child{grid-column:1/-1}#more section:last-child .list{columns:2;column-gap:32px}#more section:last-child li{break-inside:avoid}}
+@media(max-width:560px){#more{grid-template-columns:minmax(0,1fr)}#more section:last-child .list{columns:1}.row select{flex-basis:128px}.step{min-width:54px;font-size:16px}}
+</style>
+<div id="more"><section id="p1"></section><section id="p2"></section><section id="p3"></section></div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id), L10=Math.log10, C=299792458, SEA=1500, AIR=343;
+// ---------- units. f: base units in one unit. k: inverse (value = k / base). a,b: value = a*base + b. c: everyday unit
+const U=(id,s,n,f,c)=>({id,s,n,f,c});
+const W=(g,sp,gn)=>[['km',1e3],['m',1],['cm',.01],['mm',.001],['µm',1e-6],['nm',1e-9]].filter(x=>g==='em'||!/µm|nm|km/.test(x[0])||(x[0]==='km')).map(([s,f])=>({id:g+s,s,n:s+' wavelength',k:sp/f,g,gn,c:1}));
+const CATS={
+distance:{n:'Distance',start:[30,'m','ft'],
+ top:[U('nm','nm','nanometers',1e-9,1),U('um','µm','micrometers',1e-6,1),U('mm','mm','millimeters',.001,1),U('cm','cm','centimeters',.01,1),U('m','m','meters',1,1),U('km','km','kilometers',1e3,1)],
+ bot:[U('in','in','inches',.0254,1),U('ft','ft','feet',.3048,1),U('yd','yd','yards',.9144),U('mi','mi','miles',1609.344,1),U('nmi','nmi','nautical miles',1852),U('hh','hands','hands (horses)',.1016)],
+ refs:[[1e-7,'a flu virus','the width of a flu virus'],[8e-5,'a hair','the width of a human hair'],[5e-4,'a sand grain','the width of a sand grain'],[.00195,'a nickel, edge on','the thickness of a nickel'],[.01905,'a penny','the width of a penny'],[.0427,'a golf ball','the width of a golf ball'],[.1016,'one hand (horses)','one hand, the horse measure'],[.156,'a dollar bill','the length of a dollar bill'],[.381,'a bowling pin','the height of a bowling pin'],[.9144,'a yardstick','the length of a yardstick'],[1.3208,'a 13-hand horse','the shoulder height of a 13-hand horse'],[2.032,'a door','the height of a standard door'],[3.048,'a basketball hoop','the height of a basketball hoop'],[12,'a school bus','the length of a school bus'],[18.29,'a bowling lane','the length of a bowling lane'],[50,'an Olympic pool','the length of an Olympic pool'],[91.44,'a football field','a football field between goal lines'],[121.92,'Part 107 ceiling','the 400-foot Part 107 ceiling'],[330,'the Eiffel Tower','the height of the Eiffel Tower'],[1000,'a 12-minute walk','a 12-minute walk'],[5000,'a 5K','a 5K race'],[42195,'a marathon','a marathon'],[1e5,'the edge of space','the distance up to the edge of space'],[747e3,"NISAR's orbit","the height of NISAR's orbit"],[4.5e6,'New York to LA by road','the drive from New York to Los Angeles'],[12.742e6,'Earth, side to side','the width of the Earth'],[384.4e6,'the Moon','the distance to the Moon']]},
+temperature:{n:'Temperature',lin:1,start:[25,'C','F'],
+ top:[{id:'C',s:'°C',n:'Celsius',a:1,b:0,c:1},{id:'K',s:'K',n:'kelvin',a:1,b:273.15}],bot:[{id:'F',s:'°F',n:'Fahrenheit',a:1.8,b:32,c:1}],
+ refs:[[-78.5,'dry ice','dry ice'],[-40,'both scales meet','the point where both scales read −40'],[-18,'home freezer','a home freezer'],[0,'water freezes','freezing water'],[4,'a fridge','the inside of a fridge'],[10,'jacket weather','light jacket weather'],[21,'room temperature','room temperature'],[30,'a hot beach day','a hot beach day'],[37,'body temperature','normal body temperature'],[40,'hottest hot tub','the hottest safe hot tub'],[60,'very hot tap water','very hot tap water'],[71,'a cooked burger','the inside of a safely cooked burger'],[100,'water boils','boiling water at sea level'],[177,'oven for cookies','an oven set for cookies'],[232,'a hot pizza oven','a home oven turned up for pizza']]},
+weight:{n:'Weight',start:[10,'kg','lb'],
+ top:[U('mg','mg','milligrams',.001,1),U('g','g','grams',1,1),U('kg','kg','kilograms',1e3,1),U('t','t','metric tons',1e6,1)],
+ bot:[U('oz','oz','ounces',28.349523125,1),U('lb','lb','pounds',453.59237,1),U('ton','US tons','US tons',907184.74,1),U('st','stone','stone (UK)',6350.29318)],
+ refs:[[1,'a paper clip','a paper clip'],[5,'a nickel','a nickel'],[58,'a tennis ball','a tennis ball'],[113.4,'a stick of butter','a stick of butter'],[145,'a baseball','a baseball'],[453.6,'a loaf of bread','a one-pound loaf of bread'],[905,'the L2 lidar','a Zenmuse L2 lidar'],[1000,'a liter of water','a liter of water'],[3900,'a gallon of milk','a gallon of milk'],[6470,'an M350 with batteries','an M350 RTK drone with batteries'],[24948,'Part 107 limit','the 55-pound Part 107 limit'],[42638,'a bag of cement','a 94-pound bag of cement'],[363e3,'a small 800 lb horse','a small 800-pound horse'],[1.5e6,'a car','a mid-size car'],[5.5e6,'an elephant','an African elephant'],[3e7,'a humpback whale','a humpback whale'],[1.3e8,'a blue whale','a big blue whale']]},
+area:{n:'Area',start:[2,'ha','ac'],
+ top:[U('cm2','cm²','square centimeters',1e-4,1),U('m2','m²','square meters',1,1),U('ha','ha','hectares',1e4,1),U('km2','km²','square kilometers',1e6,1)],
+ bot:[U('in2','sq in','square inches',6.4516e-4,1),U('ft2','sq ft','square feet',.09290304,1),U('yd2','sq yd','square yards',.83612736),U('ac','acres','acres',4046.8564224,1),U('mi2','sq mi','square miles',2589988.110336,1)],
+ refs:[[.00055,'a postage stamp','a postage stamp'],[.0603,'a sheet of paper','a sheet of letter paper'],[1,'a 1 m quadrat','a 1 m quadrat'],[15,'a parking space','a parking space'],[261,'a tennis court','a tennis court'],[437,'a basketball court','a pro basketball court'],[5351,'a football field','a football field with end zones'],[1e4,'100 m by 100 m','a square 100 m on a side'],[3.41e6,'Central Park','Central Park'],[2315*4046.8564,'Rachel Carson Reserve','the Rachel Carson Reserve'],[5.9e7,'Manhattan','Manhattan'],[1.39e11,'North Carolina','North Carolina, water included']]},
+volume:{n:'Volume',start:[2,'L','qt'],
+ top:[U('mL','mL','milliliters',1,1),U('L','L','liters',1e3,1),U('m3','m³','cubic meters',1e6,1)],
+ bot:[U('tsp','tsp','teaspoons',4.92892159375),U('floz','fl oz','fluid ounces',29.5735295625,1),U('cup','cups','cups',236.5882365),U('qt','qt','quarts',946.352946),U('gal','gal','gallons',3785.411784,1),U('ft3','cu ft','cubic feet',28316.846592)],
+ refs:[[4.93,'a teaspoon','a teaspoon'],[44,'a shot glass','a shot glass'],[355,'a soda can','a soda can'],[750,'a wine bottle','a wine bottle'],[3785,'a gallon of milk','a gallon jug'],[18927,'a 5-gallon bucket','a 5-gallon bucket'],[151e3,'a bathtub','a full bathtub'],[208198,'an oil drum','a 55-gallon drum'],[1.5e6,'a hot tub','a hot tub'],[7.6e6,'a cement truck','a cement truck load'],[2.5e9,'an Olympic pool','an Olympic pool']]},
+speed:{n:'Speed',start:[8,'ms','mph'],
+ top:[U('ms','m/s','meters per second',1,1),U('kmh','km/h','kilometers per hour',1/3.6)],
+ bot:[U('mph','mph','miles per hour',.44704,1),U('kn','knots','knots',1852/3600),U('fps','ft/s','feet per second',.3048)],
+ refs:[[.3,'a slow stroll','a very slow stroll'],[1.4,'walking','walking pace'],[2.7,'jogging','a jog'],[4.4,'a gentle breeze','a gentle breeze'],[12,"M350's wind limit","the M350 RTK's wind limit"],[13.4,'a galloping horse','a galloping horse'],[17.5,'tropical storm wind','the start of tropical storm wind'],[29.06,'65 mph highway','highway driving at 65 mph'],[33,'hurricane wind','the start of hurricane wind'],[89,'a diving falcon','a diving peregrine falcon'],[250,'an airliner','a cruising airliner'],[343,'sound in air','the speed of sound in air'],[1500,'sound in seawater','the speed of sound in seawater'],[7500,'a low orbit','a satellite in low orbit']]},
+frequency:{n:'Frequency',start:[1.25,'GHz','emcm'],
+ top:[U('Hz','Hz','hertz',1,1),U('kHz','kHz','kilohertz',1e3,1),U('MHz','MHz','megahertz',1e6,1),U('GHz','GHz','gigahertz',1e9,1),U('THz','THz','terahertz',1e12,1)],
+ bot:[...W('em',C,'Wavelength, if radio or light'),...W('sea',SEA,'Wavelength, if sound in seawater'),...W('air',AIR,'Wavelength, if sound in air'),
+  ...[['s',1],['ms',.001],['µs',1e-6],['ns',1e-9]].map(([s,f])=>({id:'p'+s,s,n:s+' per cycle',k:1/f,g:'per',gn:'Time for one cycle',c:1})),{id:'bpm',s:'per min',n:'cycles per minute',f:1/60,g:'cpm',gn:'Everyday rate',c:1}],
+ refs:[[70/60,'a resting heart','a resting heartbeat',''],[17,'a blue whale call','a blue whale call','sea'],[20,'lowest you can hear','the lowest sound people hear','air'],[60,'mains hum','the hum of US mains power','air'],[261.6,'middle C','middle C on a piano','air'],[440,'orchestra tuning A','the A an orchestra tunes to','air'],[1e4,'a dolphin whistle','a dolphin whistle','sea'],[2e4,'highest you can hear','the highest sound people hear','air'],[1.2e5,'a dolphin click','a dolphin echolocation click','sea'],[1e6,'AM radio','AM radio','em'],[1e8,'FM radio','FM radio','em'],[1.25e9,'NISAR L-band','NISAR L-band radar','em'],[1.57542e9,'GPS L1','the GPS L1 signal','em'],[2.4e9,'Wi-Fi and drone link','the 2.4 GHz Wi-Fi and drone band','em'],[5.405e9,'Sentinel-1 C-band','Sentinel-1 C-band radar','em'],[3e13,'body heat glow','the infrared that warm bodies give off','em'],[3.31e14,'905 nm lidar','a 905 nm lidar pulse','em'],[5.45e14,'green light','green light','em']]},
+pressure:{n:'Pressure',start:[1013,'hPa','inHg'],
+ top:[U('hPa','hPa (mb)','hectopascals, same as millibars',100,1),U('kPa','kPa','kilopascals',1e3,1),U('MPa','MPa','megapascals',1e6,1)],
+ bot:[U('inHg','inHg','inches of mercury',3386.389,1),U('psi','psi','pounds per square inch',6894.757293,1),U('atm','atm','atmospheres',101325)],
+ refs:[[33700,'top of Everest','the air at the top of Everest'],[83500,'air in Denver','the air in Denver'],[92000,'a fierce hurricane eye','the eye of a fierce hurricane'],[101325,'average sea level','average sea-level air'],[104000,'a strong high','a strong high-pressure system'],[202600,'10 m underwater','the total pressure 10 m underwater'],[552e3,'a road bike tire','a road bike tire at 80 psi'],[1.107e6,'100 m underwater','the total pressure 100 m underwater'],[2.068e7,'a full scuba tank','a full 3,000 psi scuba tank'],[1.086e8,'the deepest ocean','the bottom of the Mariana Trench']]},
+biomass:{n:'Biomass',start:[500,'gm2','lbac'],
+ top:[U('gm2','g/m²','grams per square meter',1,1),U('kgha','kg/ha','kilograms per hectare',.1),U('tha','t/ha','metric tons per hectare',100,1)],
+ bot:[U('lbac','lb/acre','pounds per acre',453.59237/4046.8564224,1),U('tac','tons/acre','US tons per acre',907184.74/4046.8564224,1),U('ozft2','oz/sq ft','ounces per square foot',28.349523125/.09290304)],
+ refs:[[48,'newsprint','one layer of newspaper'],[80,'printer paper','one layer of printer paper'],[200,'card stock','one layer of card stock'],[540,'a hay harvest','a typical year of US hay'],[1000,'1 kg on a 1 m quadrat','1 kg on a 1 m quadrat'],[5000,'5 mm of water','a 5 mm layer of water']]},
+powers:{n:'Powers of ten',pow:1,start:[1e6]}
+};
+const PW={'-15':['a proton','A proton is about this wide.'],'-14':['a uranium nucleus','The nucleus of a uranium atom.'],'-13':['deep inside an atom','Empty space between a nucleus and its electrons.'],'-12':['a gamma ray wave','The wavelength of a gamma ray.'],'-11':['a hard X-ray wave','The wavelength of a hard X-ray.'],'-10':['a hydrogen atom','A hydrogen atom is about this wide.'],'-9':['a sugar molecule','A glucose molecule.'],'-8':['a cell membrane','The thickness of a cell membrane.'],'-7':['a flu virus','A flu virus.'],'-6':['a bacterium','A small bacterium.'],'-5':['a cloud droplet','A cloud droplet, or a bit more than a red blood cell.'],'-4':['a sheet of paper','The thickness of a sheet of paper.'],'-3':['a coarse sand grain','A coarse grain of sand.'],'-2':['a fingertip','The width of a little fingertip.'],'-1':['one hand (horses)','One hand, the unit horses are measured in (10.16 cm).'],0:['a long stride','One long stride.'],1:['a utility pole','The height of a utility pole.'],2:['a football field','A football field, near enough.'],3:['a 12-minute walk','A 12-minute walk.'],4:['airliner height','How high airliners cruise.'],5:['edge of space','How far up space begins.'],6:['New York to Chicago','New York to Chicago, roughly.'],7:['equator to pole','Equator to North Pole. The meter was first defined from this distance.'],8:['quarter way to the Moon','A quarter of the way to the Moon.'],9:['most of the Sun','About 70% of the width of the Sun.'],10:['33 light-seconds','Light needs 33 seconds to cross it.'],11:['most of the way to the Sun','Two-thirds of the way to the Sun.'],12:['Jupiter to Saturn zone','From the Sun to between Jupiter and Saturn.'],13:['beyond Pluto','Well past Pluto.'],14:['4 light-days','Light needs almost 4 days to cross it.'],15:['a tenth of a light-year','A tenth of a light-year.']};
+
+// ---------- numbers
+const SUP='⁰¹²³⁴⁵⁶⁷⁸⁹', sup=n=>String(n).replace(/-/,'⁻').replace(/\d/g,d=>SUP[d]);
+const ex=x=>Number(Math.abs(x).toExponential(8).split('e')[1]);
+const num=(x,sf=4)=>{if(!isFinite(x))return '—';if(!x)return '0';const e=ex(Number(x.toPrecision(sf)));
+  if(e>=9||e<-4){const m=Number((x/10**e).toPrecision(sf));return (m===1?'':String(m).replace('-','−')+' × ')+'10'+sup(e)}
+  return Number(x.toPrecision(sf)).toLocaleString('en-US',{maximumFractionDigits:Math.max(0,sf-1-e)}).replace('-','−')};
+const parse=s=>{s=s.trim().replace(/[,\s_]/g,'').replace(/−/g,'-').replace(/[⁰-⁹¹²³⁻]+/g,g=>'^'+[...g].map(c=>c==='⁻'?'-':SUP.indexOf(c)).join(''));
+  s=s.replace(/^([-+]?)10\^?(?=[-+]\d|\d+$)/,(m,g,o,all)=>/\^|^[-+]?10[-+]/.test(all)?g+'1e':m).replace(/[x×*]10\^?([-+]?\d+)$/i,'e$1');
+  if(!s)return null;const n=Number(s);return isFinite(n)?n:null};
+const toU=(u,b)=>u.k?u.k/b:u.a?u.a*b+u.b:b/u.f, fromU=(u,x)=>u.k?u.k/x:u.a?(x-u.b)/u.a:x*u.f;
+const scale=(x,l)=>{let r=l[0];for(const u of l)if(Math.abs(x)>=u[1]*.9995)r=u;const n=num(x/r[1],3);return n+' '+(n==='1'?r[0].replace(/(\w{3})s$/,'$1'):r[0])};
+const len=m=>scale(m,[['fm',1e-15],['pm',1e-12],['nm',1e-9],['µm',1e-6],['mm',.001],['cm',.01],['m',1],['km',1e3]]);
+const time=s=>scale(s,[['femtoseconds',1e-15],['picoseconds',1e-12],['nanoseconds',1e-9],['microseconds',1e-6],['milliseconds',.001],['seconds',1],['minutes',60],['hours',3600],['days',86400],['years',31557600],['thousand years',31557600e3],['million years',31557600e6]]);
+
+// ---------- state
+let S={cat:'distance',cmp:3,c:{}},drag=null,quiz=null;
+const init=()=>{for(const k in CATS){const c=CATS[k],o=S.c[k]||{},s=c.start;
+  if(c.pow){S.c[k]={v:o.v>0?o.v:s[0]};continue}
+  const t=c.top.find(u=>u.id===o.top),b=c.bot.find(u=>u.id===o.bot);
+  S.c[k]=t&&b&&isFinite(o.v)&&o.v!=null?{v:o.v,top:o.top,bot:o.bot,src:o.src==='bot'?'bot':'top'}:{v:fromU(c.top.find(u=>u.id===s[1]),s[0]),top:s[1],bot:s[2],src:'top'}}
+  if(!CATS[S.cat])S.cat='distance'};
+const K=()=>CATS[S.cat], Q=()=>S.c[S.cat], T=()=>K().top.find(u=>u.id===Q().top), B=()=>K().bot.find(u=>u.id===Q().bot);
+const save=()=>{if(quiz)return;try{localStorage.setItem('metric-slider',JSON.stringify(S))}catch(e){}};
+
+// ---------- strip
+const pos=()=>K().lin?toU(T(),Q().v):K().pow?L10(Q().v):L10(toU(T(),Q().v));
+const ppu=w=>K().lin?9:K().pow?Math.max(104,w/8):Math.max(290,Math.min(380,w*.4));
+const nice=x=>{const e=Math.floor(L10(x)+1e-9),m=x/10**e,s=m<2?.05:.1;return Number((Math.round(m/s)*s*10**e).toPrecision(4))};
+let lastP=0;
+function draw(){
+  const w=$('tape').clientWidth,c=K(),pp=ppu(w);let p=drag?drag.p:pos();if(!isFinite(p))p=lastP;lastP=p;
+  const X=t=>w/2+(t-p)*pp,span=w/2/pp+.4,M='#0b4f56',I='#9c2510';let h='';
+  const tick=(x,l,top,col,lab)=>{h+=`<path d="M${x.toFixed(1)} ${top?0:190}v${top?l:-l}" stroke="${col}" stroke-width="${lab?2:1}"/>`;if(lab)h+=`<text x="${x.toFixed(1)}" y="${top?43:158}" fill="${col}">${lab}</text>`};
+  if(c.lin){const b=B(),t=T(),k=toU(b,fromU(t,1))-toU(b,fromU(t,0)),z=toU(b,fromU(t,0));
+    for(let i=Math.floor(p-span-4);i<=p+span+4;i++)tick(X(i),i%5?10:24,1,M,i%5?'':num(i));
+    for(let i=Math.floor((p-span-4)*k+z);i<=(p+span+4)*k+z;i++)tick(X((i-z)/k),i%10?(i%5?9:15):24,0,I,i%10?'':num(i));
+  }else{
+    const axis=(s,k0,top,col,lab)=>{const a=s*(p-span)+k0,b=s*(p+span)+k0,lo=Math.floor(Math.min(a,b)),hi=Math.ceil(Math.max(a,b));
+      for(let d=lo;d<=hi;d++)for(let i=10;i<100;i++){const big=i%10===0;if(c.pow?!big:!big&&i%5&&i>=30)continue;
+        const x=X((d+L10(i/10)-k0)/s);if(x<-60||x>w+60)continue;
+        tick(x,big?(i===10?26:c.pow?9:20):i%5?8:13,top,col,lab(i/10,d))}};
+    if(c.pow){axis(1,0,1,M,(m,d)=>m===1?'10'+sup(d):'');
+      axis(1,0,0,I,(m,d)=>m===1&&d>=-15&&d<=15?(pre(d)||(d===0?'one':'')):'');}
+    else{const t=T(),b=B(),lab=(m,d)=>[1,2,3,5,7].includes(m)?(d>4||d<-3?(m>1?m+'×':'')+'10'+sup(d):num(m*10**d)):'';
+      axis(1,0,1,M,lab);axis(b.k?-1:1,L10(toU(b,fromU(t,1))),0,I,lab)}
+  }
+  // objects pinned between the scales
+  const rows=[[],[]],os=objs().map(r=>({x:X(c.lin?toU(T(),r[0]):c.pow?r[0]:L10(toU(T(),r[0]))),s:r[1]})).filter(o=>o.x>-90&&o.x<w+90).sort((a,b)=>Math.abs(a.x-w/2)-Math.abs(b.x-w/2));
+  for(const o of os){const hw=o.s.length*3.6+7,i=rows.findIndex(r=>r.every(q=>Math.abs(q.x-o.x)>q.hw+hw));
+    h+=`<circle cx="${o.x.toFixed(1)}" cy="95" r="4" fill="#15282b"/>`;if(i<0)continue;rows[i].push({x:o.x,hw});
+    h+=`<text class="o" x="${o.x.toFixed(1)}" y="${i?117:83}">${o.s}</text>`}
+  const sv=$('tape').firstElementChild;sv.setAttribute('viewBox',`0 0 ${w} 190`);sv.innerHTML=`<path d="M0 95H${w}" stroke="#15282b" stroke-opacity=".35"/><path d="M${w/2} 0V190" stroke="#e0261b" stroke-width="3"/>`+h;
+}
+const objs=()=>{const c=K();if(c.pow)return Object.keys(PW).map(e=>[+e,PW[e][0]]);const g=B().g;
+  return c.refs.filter(r=>!r[3]||!g||g==='per'||g==='cpm'||(r[3]==='em')===(g==='em'))};
+
+// ---------- mental math
+function rule(k){let best;const F=[[1,1,0],[2,3,2],[3,2,2],[5,8,2],[8,5,2],[3,4,2],[4,3,2]];for(let n=2;n<10;n++)F.push([n,1,1],[1,n,1]);
+  for(const [a,b,c] of F)for(const t of [1,1.1,.9]){const e=Math.round(L10(k/(a/b*t))),r=a/b*t*10**e,err=Math.abs(r/k-1);if(err>.06)continue;
+    const sc=c+(t!==1)+(e?Math.abs(e)<2?.8:1:0)+err*40;if(!best||sc<best.sc)best={sc,a,b,t,e}}
+  const {a,b,t,e}=best,o=[],E=Math.abs(e),z=[e>0?(E<2?'× 10':`decimal ${E} places right`):(E<2?'÷ 10':`decimal ${E} places left`),x=>x*10**e];
+  if(e>0&&b>1)o.push(z);if(a>1)o.push(['× '+a,x=>x*a]);if(b>1)o.push(['÷ '+b,x=>x/b]);if(e&&!(e>0&&b>1))o.push(z);
+  if(t!==1)o.push([t>1?'add 10%':'take off 10%',x=>x*t]);if(!o.length)o.push(['call it the same',x=>x]);return o}
+function steps(u,v){const c=K();
+  if(c.lin){const k=[u,v].find(q=>q.id==='K');return u.id==='F'?[['− 32',x=>x-32],['÷ 2',x=>x/2],['add 10%',x=>x*1.1],...(k?[['+ 273',x=>x+273]]:[])]:[...(k?[['− 273',x=>x-273]]:[]),['× 2',x=>x*2],['take off 10%',x=>x*.9],['+ 32',x=>x+32]]}
+  const k=toU(v,fromU(u,1));if(u.k||v.k){const n=Number(k.toPrecision(2));return [[num(n)+' ÷ it',x=>n/x]]}
+  return rule(k)}
+function head(u,v){const x0=toU(u,Q().v),st=steps(u,v),real=toU(v,Q().v);let x=x0;
+  const ch=st.map(([t,f])=>{x=f(x);return `<i>${t}</i> ${num(x,3)}`}).join(' ');const d=K().lin?x-real:(x/real-1)*100,a=Math.abs(d);
+  const how=!isFinite(d)?'':a<1e-6?'That is exact.':a<.1&&!K().lin?`Exact is ${num(real)}. Off by less than 0.1%.`:`Exact is ${num(real)}. The shortcut runs ${num(a,2)}${K().lin?'°':'%'} ${d>0?'high':'low'}.`;
+  return `<h3>${u.s} to ${v.s}${v.gn&&v.k||u.gn&&u.k?` <span style="font-weight:400">(${(v.gn||u.gn).replace(/^.*, if /,'').toLowerCase()})</span>`:''}</h3><div class="chain">${num(x0,4)} ${ch} ${v.s}</div><p class="chk">${how}</p>`}
+
+// ---------- comparisons
+const near=()=>{const c=K(),v=Q().v,d=r=>c.lin?Math.abs(r[0]-v):Math.abs(L10(r[0]/v));return objs().slice().sort((a,b)=>d(a)-d(b))};
+function like(){const c=K(),v=Q().v;if(!c.lin&&!(v>0))return '';const r=near()[0];
+  if(c.lin){const d=v-r[0],a=Math.abs(d);if(a<.6)return `about the same as ${r[2]}`;return a>200?'':`${num(a,2)} °C (${num(a*1.8,2)} °F) ${d>0?'hotter':'colder'} than ${r[2]}`}
+  const q=v/r[0];if(q>.93&&q<1.08)return `about the same as ${r[2]}`;if(q>30||q<.03)return '';
+  return q>1?`about ${num(q,2)} times ${r[2]}`:`about ${num(q*100,2)}% of ${r[2]}`}
+const best=(l,v,g)=>{const q=l.filter(u=>u.c&&(!g||u.g===g)).map(u=>[u,Math.abs(toU(u,v))]).sort((a,b)=>a[1]-b[1]);return (q.find(x=>x[1]>=.5)||q[q.length-1])[0]};
+const round=(x)=>num(x,3);
+
+// ---------- powers of ten
+const PRE={'-15':'femto','-12':'pico','-9':'nano','-6':'micro','-3':'milli','-2':'centi','-1':'deci',1:'deca',2:'hecto',3:'kilo',6:'mega',9:'giga',12:'tera',15:'peta'},SYM={femto:'f',pico:'p',nano:'n',micro:'µ',milli:'m',centi:'c',deci:'d',deca:'da',hecto:'h',kilo:'k',mega:'M',giga:'G',tera:'T',peta:'P'};
+const pre=e=>PRE[e]||'',BIG=['','thousand','million','billion','trillion','quadrillion'];
+const name=e=>{const a=Math.abs(e),g=Math.floor(a/3),r=a%3;return e>=0?(g?['one','ten','one hundred'][r]+' '+BIG[g]:['one','ten','one hundred'][r]):g?['one ','one ten-','one hundred-'][r]+BIG[g]+'th':['','one tenth','one hundredth'][r]};
+const plain=v=>v.toLocaleString('en-US',{maximumSignificantDigits:5});
+function powers(f){
+  const v=Q().v,e=ex(Number(v.toPrecision(5))),m=Number((v/10**e).toPrecision(4)),cap=s=>s[0].toUpperCase()+s.slice(1);
+  $('coef').textContent=m===1?'':m+' × ';if(f!=='exp')$('exp').value=e;
+  const s=plain(v);if(f!=='botN')$('botN').value=s;$('botN').style.fontSize=s.length>9?`clamp(17px,${(76/s.length).toFixed(1)}vw,${Math.min(68,Math.round(1250/s.length))}px)`:'';
+  $('words').textContent=m===1?name(e):m+' × '+name(e);
+  const t=e?`Move the decimal ${Math.abs(e)} place${Math.abs(e)>1?'s':''} ${e>0?'right':'left'}.`:'The decimal stays put.';
+  $('line').textContent=`${m===1?'':m+' × '}10${sup(e)} is ${m===1?name(e):s}. ${t}`;
+  const g=Math.floor(e/3)*3,px=pre(e)||(e&&PRE[g]?`${10**(e-g)} ${PRE[g]}`:''),n=S.cmp,d=e-n;
+  $('p1').innerHTML=`<h2>What it is called</h2><ul class="list">${[['In words',cap(name(e))],['Metric prefix',px?px+(SYM[px]?` (${SYM[px]})`:''):'none'],['In R or Python',`${m}e${e}`],['As meters',len(v)]].map(r=>`<li><div><span>${r[0]}</span><span>${r[1]}</span></div></li>`).join('')}</ul>`;
+  $('p2').innerHTML=`<h2>How big that feels</h2><h3>10${sup(e)} meters</h3><p>${PW[e][1]}</p><h3>${m===1?'':m+' × '}10${sup(e)} seconds</h3><p>${e>1?`Counting one per second, you would need ${time(v)}.`:e<0?`That is ${time(v)}. Light travels ${len(v*C)} in that time.`:time(v)+'.'}</p>`;
+  $('p3').innerHTML=`<h2>Next to another power</h2><label for="cmp">Compare with</label> <select id="cmp">${Array.from({length:31},(_,i)=>i-15).map(i=>`<option value="${i}"${i===n?' selected':''}>10${sup(i)}</option>`).join('')}</select><p class="huge">${d?plain(10**Math.abs(d))+' times '+(d>0?'bigger':'smaller'):'The same size'}</p><p>10${sup(e)} is ${Math.abs(d)} step${Math.abs(d)===1?'':'s'} from 10${sup(n)}. Each step multiplies or divides by 10, so three steps is a factor of 1,000.</p>`;
+  $('cmp').onchange=x=>{S.cmp=+x.target.value;render()};
+  $('hint').textContent='Drag the strip, use the arrow keys, or paste a number like 3.2e-5 into the lower box.';
+  aria(`10 to the ${e}, ${name(e)}`,e);
+}
+const aria=(t,n)=>{const a=$('tape');a.setAttribute('aria-valuetext',t);a.setAttribute('aria-valuenow',Number(n)||0)};
+
+// ---------- render
+function render(){
+  const c=K(),f=document.activeElement?.id,P=!!c.pow;
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===S.cat));
+  $('prac').hidden=S.cat==='frequency';$('topRow').hidden=P;$('powRow').hidden=!P;$('botU').hidden=P;$('words').hidden=!P;$('copy').textContent='Copy sentence';
+  if(P)powers(f);else{
+    const q=Q(),t=T(),b=B(),x=toU(t,q.v),y=toU(b,q.v),dg=n=>Math.max(4,Math.min(7,num(n,7).split(' ')[0].replace(/\D/g,'').replace(/^0+/,'').length)),ts=num(x,q.src==='top'?7:dg(y)),bs=num(y,q.src==='bot'?7:dg(x)),R1=num(x,q.src==='top'?5:3),R2=num(y,q.src==='bot'?5:3);
+    for(const [id,s] of [['topN',ts],['botN',bs]]){if(f!==id)$(id).value=s;$(id).style.fontSize=s.length>8?`clamp(26px,${(66/s.length).toFixed(1)}vw,60px)`:''}
+    $('topU').value=q.top;$('botU').value=q.bot;
+    const l=like(),lead=t.k||b.k&&b.g!=='per'?`${R1} ${t.s} has a ${R2} ${b.s} wavelength`:b.g==='per'?`${R1} ${t.s} is one cycle every ${R2} ${b.s}`:`${R1} ${t.s} (${R2} ${b.s})`;
+    $('line').textContent=lead+(l?', '+l:'')+'.';
+    $('p1').innerHTML='<h2>In your head</h2>'+(c.lin||q.v>0?head(t,b)+head(b,t):'<p>Enter an amount above zero to see the shortcut.</p>');
+    const n=near(),near6=n.slice(0,6).sort((a,z)=>a[0]-z[0]);
+    $('p2').innerHTML='<h2>Things near this size</h2><ul class="list">'+near6.map(r=>{const u=best(c.top,r[0]),w=best(c.bot,r[0],b.g);return `<li><button data-r="${c.refs.indexOf(r)}" class="${r===n[0]&&l?'near':''}"><span>${r[2][0].toUpperCase()+r[2].slice(1)}</span><span>${round(toU(u,r[0]))} ${u.s}<br>${round(toU(w,r[0]))} ${w.s}</span></button></li>`}).join('')+'</ul><p class="note">Everyday sizes are approximate. Tap one to jump there.</p>';
+    let li;
+    if(c.lin)li=[['Celsius',num(q.v)+' °C'],['Fahrenheit',num(q.v*1.8+32)+' °F'],['Kelvin',num(q.v+273.15,5)+' K'],['A change of '+num(q.v,3)+' °C','is '+num(q.v*1.8,3)+' °F']];
+    else if(S.cat==='frequency')li=[['Radio or light wavelength',len(C/q.v)],...(q.v>1e7?[]:[['Sound wavelength in seawater',len(SEA/q.v)],['Sound wavelength in air',len(AIR/q.v)]]),['Time for one cycle',time(1/q.v)],['Cycles per minute',num(q.v*60)]];
+    else{const all=[...c.top,...c.bot],ok=all.filter(u=>{const z=Math.abs(toU(u,q.v));return z>=.001&&z<1e7});li=(ok.length>3?ok:all).map(u=>[u.n[0].toUpperCase()+u.n.slice(1),num(toU(u,q.v))+' '+u.s]);
+      if(S.cat==='distance'&&q.v>=.3048&&q.v<100){const i=Math.round(q.v/.0254);li.push(['Feet and inches',`${Math.floor(i/12)} ft ${i%12} in`])}}
+    $('p3').innerHTML=`<h2>${S.cat==='frequency'?'The same frequency, other ways':'Every unit at once'}</h2><ul class="list">${li.map(r=>`<li><div><span>${r[0]}</span><span>${r[1]}</span></div></li>`).join('')}</ul>`+(c.lin?'<p class="note">For a change in temperature, leave out the 32. A 1.5 °C rise is a 2.7 °F rise, not 34.7 °F.</p>':S.cat==='frequency'?'<p class="note">Hertz means cycles per second. Wavelength is wave speed divided by frequency, so the lower scale runs backwards. Speeds used: light 299,792 km/s, seawater about 1,500 m/s, air 343 m/s.</p>':S.cat==='weight'?'<p class="note">Kilograms measure mass. Everyday weight comparisons on Earth work fine.</p>':'');
+    $('hint').textContent='Drag the strip, use the arrow keys, or type in either box.'+(c.lin?'':' Each jump from 1 to 10 on the strip is the same width.');
+    aria(`${round(x)} ${t.n}, ${round(y)} ${b.n}`,x);
+  }
+  draw();save();
+}
+function units(){const c=K();if(c.pow)return;
+  $('topU').innerHTML=c.top.map(u=>`<option value="${u.id}">${u.n}</option>`).join('');
+  const g=[...new Set(c.bot.map(u=>u.gn))];
+  $('botU').innerHTML=g.map(n=>{const o=c.bot.filter(u=>u.gn===n).map(u=>`<option value="${u.id}">${u.n}</option>`).join('');return n?`<optgroup label="${n}">${o}</optgroup>`:o}).join('')}
+
+// ---------- set values
+const clampP=p=>K().pow?Math.max(-15,Math.min(15,p)):K().lin?Math.max(T().id==='K'?0:-273,Math.min(1500,p)):(()=>{const r=K().refs,o=L10(T().f),lo=L10(r[0][0])-3-o,hi=L10(r[r.length-1][0])+3-o;return Math.max(lo,Math.min(hi,p))})();
+function setP(p){const c=K(),q=Q();if(c.pow)q.v=Number('1e'+Math.round(p));else{q.v=fromU(T(),c.lin?Math.round(p):nice(10**p));q.src='top'}}
+const tape=$('tape');
+tape.addEventListener('pointerdown',e=>{if(e.button)return;tape.focus({preventScroll:true});const p=pos();drag={x:e.clientX,p0:isFinite(p)?p:lastP,p:isFinite(p)?p:lastP};tape.setPointerCapture(e.pointerId)});
+tape.addEventListener('pointermove',e=>{if(!drag)return;const d=e.clientX-drag.x;if(!drag.on&&Math.abs(d)<3)return;drag.on=1;drag.p=clampP(drag.p0-d/ppu(tape.clientWidth));setP(drag.p);render()});
+for(const n of ['pointerup','pointercancel'])tape.addEventListener(n,()=>{if(drag){drag=null;render()}});
+tape.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1,PageUp:10,PageDown:-10}[e.key];if(!d)return;e.preventDefault();
+  let p=pos();if(!isFinite(p))p=lastP;const c=K();if(c.pow)p=Math.round(p)+(Math.abs(d)>1?d*.3:d);else if(c.lin)p=Math.round(p)+d;else if(Math.abs(d)>1)p+=d/10;else{const x=10**p,s=10**(Math.floor(L10(x)+1e-9)-1);p=L10(Math.max((Math.round(x/s)+d)*s,s))}
+  setP(clampP(p));render()});
+for(const [id,u] of [['topN',T],['botN',B]]){
+  $(id).addEventListener('input',e=>{const n=parse(e.target.value);if(n===null)return;const q=Q();
+    if(K().pow){if(n>0)q.v=Math.max(1e-15,Math.min(9.999e15,n))}else{q.v=fromU(u(),n);if(!isFinite(q.v))return void(q.v=toU(T(),1)||1);q.src=id==='topN'?'top':'bot'}render()});
+  $(id).addEventListener('focus',e=>e.target.select());$(id).addEventListener('blur',()=>setTimeout(render));
+  $(id).addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()})}
+$('topU').onchange=e=>{Q().top=e.target.value;render()};$('botU').onchange=e=>{Q().bot=e.target.value;render()};
+const setE=e=>{const q=Q(),o=ex(Number(q.v.toPrecision(5))),m=Number((q.v/10**o).toPrecision(5));q.v=Number(m+'e'+Math.max(-15,Math.min(15,e)));render()};
+$('exp').addEventListener('input',e=>{const n=parse(e.target.value);if(n!==null&&Number.isInteger(n))setE(n)});
+$('exp').addEventListener('focus',e=>e.target.select());$('exp').addEventListener('blur',()=>setTimeout(render));
+$('up').onclick=()=>setE(ex(Number(Q().v.toPrecision(5)))+1);$('down').onclick=()=>setE(ex(Number(Q().v.toPrecision(5)))-1);
+$('p2').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const c=K(),r=c.refs[b.dataset.r],q=Q();q.v=r[0];q.src='top';
+  if(!c.lin)q.top=best(c.top,r[0]).id;const g=B().g;if(g){if(g!=='cpm')q.bot=best(c.bot,r[0],g).id}else q.bot=best(c.bot,r[0]).id;render()});
+$('copy').onclick=async()=>{let ok=1;try{await navigator.clipboard.writeText($('line').textContent)}catch(e){ok=0}
+  $('copy').textContent=ok?'Copied':'Select the text to copy';setTimeout(()=>$('copy').textContent='Copy sentence',1800)};
+$('tabs').innerHTML=Object.keys(CATS).map(k=>`<button data-k="${k}">${CATS[k].n}</button>`).join('');
+$('tabs').onclick=e=>{const k=e.target.dataset.k;if(!k)return;const on=quiz&&k!=='frequency';stop();S.cat=k;units();render();if(on)begin()};
+
+// ---------- practice. One question for the arithmetic, then one for the picture. Misses come back three questions later.
+// Each row: from unit, to unit, smallest and largest amount to ask about.
+const ASK={distance:[['m','ft',2,150],['ft','m',5,400],['km','mi',2,80],['mi','km',2,60],['cm','in',5,90],['in','cm',2,40]],
+temperature:[['C','F',-15,40],['F','C',34,110]],weight:[['kg','lb',2,400],['lb','kg',5,900],['g','oz',50,900],['oz','g',2,30]],
+area:[['ha','ac',2,900],['ac','ha',5,2500],['m2','ft2',2,400],['km2','mi2',5,300]],volume:[['L','gal',4,200],['gal','L',2,60],['mL','floz',50,900]],
+speed:[['ms','mph',2,35],['mph','ms',5,80],['kn','ms',5,60],['kmh','mph',10,160]],pressure:[['psi','kPa',10,100],['kPa','psi',50,700]],
+biomass:[['gm2','lbac',50,2000],['lbac','gm2',500,9000],['tha','tac',2,20]]};
+const pick=a=>a[Math.floor(Math.random()*a.length)],mix=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]),cap1=s=>s[0].toUpperCase()+s.slice(1);
+// names that would give the answer away are left out of the picture questions
+const plainRefs=()=>K().refs.filter(r=>!/gallon|pound|yardstick|one hand/.test(r[2])&&!/\d/.test(r[2].replace(/M350|L2|13-hand|12-minute/,'')));
+function spread(pool,right,far){const o=[right];for(const r of mix(pool.filter(r=>r!==right)).sort((a,b)=>Math.floor(Math.abs(a.at-right.at)/far/3)-Math.floor(Math.abs(b.at-right.at)/far/3)))if(o.length<4&&o.every(x=>Math.abs(x.at-r.at)>=far))o.push(r);return o.sort((a,b)=>a.at-b.at)}
+function make(math){const c=K();
+  if(c.pow){
+    if(math){const lo=pick([-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6]),d=pick([2,3,4,5,6]);return {key:lo+'c'+d,t:`10${sup(lo+d)} is how many times bigger than 10${sup(lo)}?`,pw:1,lo,d,want:10**d,set:{v:Number('1e'+(lo+d))}}}
+    if(Math.random()<.4){const P=[2,3,4,5,6,7,8,9].map(e=>({at:e,s:time(10**e)})),x=pick(P);return {key:'t'+x.at,t:`Counting one per second, how long would 10${sup(x.at)} take?`,o:spread(P,x,1),x,set:{v:Number('1e'+x.at)}}}
+    const P=[-15,-10,-7,-6,-4,-3,-2,0,2,3,4,5,6,7].map(e=>({at:e,s:cap1(PW[e][1].split('. ')[0].replace(/ is about this wide|\.$/g,'').replace(/\.$/,'')),m:`10${sup(e)} m`})),x=pick(P);
+    return {key:'m'+x.at,t:`Which is about 10${sup(x.at)} meters?`,o:spread(P,x,2),x,set:{v:Number('1e'+x.at)}}}
+  if(math){const [f,g,lo,hi]=pick(ASK[S.cat]),all=[...c.top,...c.bot],u=all.find(a=>a.id===f),v=all.find(a=>a.id===g),
+      n=c.lin?Math.round(lo+Math.random()*(hi-lo)):Number((lo*(hi/lo)**Math.random()).toPrecision(2)),T1=c.top.includes(u),b=fromU(u,n);
+    return {key:f+n,t:`${c.lin?num(n)+' '+u.s:num(n)+' '+u.n} is about how many ${c.lin?v.s:v.n}?`,u,v,want:toU(v,b),set:{v:b,top:T1?f:g,bot:T1?g:f,src:T1?'top':'bot'}}}
+  const P=plainRefs().map(r=>({at:c.lin?r[0]:L10(r[0]),r,s:cap1(r[2])})),x=pick(P),t=best(c.top,x.r[0]),b=best(c.bot,x.r[0]),us=Math.random()<.5,w=us?b:t,far=c.lin?9:S.cat==='pressure'||S.cat==='biomass'?.07:.3;
+  for(const p of P)p.m=`${num(toU(best(c.top,p.r[0]),p.r[0]),3)} ${best(c.top,p.r[0]).s}, ${num(toU(best(c.bot,p.r[0]),p.r[0]),3)} ${best(c.bot,p.r[0]).s}`;
+  return {key:x.s+us,t:`Which is closest to ${num(toU(w,x.r[0]),2)} ${w.s}?`,o:spread(P,x,far),x,set:{v:x.r[0],top:t.id,bot:b.id,src:'top'}}}
+function begin(){quiz={keep:{...Q()},n:0,right:0,again:[],q:null};document.body.classList.add('pr');$('prac').textContent='Done';tape.inert=true;ask()}
+function stop(){if(!quiz)return;S.c[S.cat]=quiz.keep;quiz=null;document.body.classList.remove('pr','shown');$('prac').textContent='Practice';tape.inert=false}
+function ask(focus){const z=quiz,i=z.again.findIndex(a=>a.at<=z.n);let q;
+  if(i>=0)q=z.again.splice(i,1)[0].q;else for(let j=0;j<9&&(!q||q.key===z.q?.key);j++)q=make(z.n%2===0);
+  z.q=q;z.done=0;document.body.classList.remove('shown');$('ask').textContent=q.t;$('tip').textContent='';$('qf').hidden=!!q.o;$('opts').hidden=!q.o;
+  if(q.o)$('opts').innerHTML=q.o.map((o,i)=>`<button data-i="${i}">${o.s}</button>`).join('');
+  else{$('guess').value='';$('guess').readOnly=false;$('gu').textContent=q.pw?'times':q.v.s;$('check').hidden=$('help').hidden=false}
+  if(focus)(q.o?$('opts').firstElementChild:$('guess')).focus()}
+function reveal(ok,title,body){const z=quiz,q=z.q;if(z.done)return;z.done=1;z.n++;if(ok)z.right++;else z.again.push({at:z.n+3,q});
+  Object.assign(Q(),q.set);document.body.classList.add('shown');render();
+  const line=$('line').textContent;
+  $('fb').innerHTML=`<h2>${title}</h2><p>${body}</p>${q.o||q.pw?'':head(q.u,q.v)}${q.pw?'':`<p style="margin-top:12px;font-weight:600">${line}</p>`}`;
+  $('score').textContent=`${z.right} of ${z.n} right${z.again.length?`. ${z.again.length} coming back for another try`:''}`;$('tip').textContent='';$('next').focus({preventScroll:true})}
+$('prac').onclick=()=>{if(quiz){stop();units();render()}else begin()};
+$('next').onclick=()=>ask(1);
+$('help').onclick=()=>{const q=quiz.q;$('tip').textContent=q.pw?'Subtract the exponents. That is how many times you multiply by 10.':steps(q.u,q.v).map(s=>s[0]).join(', then ')};
+$('opts').onclick=e=>{const b=e.target.closest('button');if(!b||quiz.done)return;const q=quiz.q,o=q.o[b.dataset.i],ok=o===q.x;
+  [...$('opts').children].forEach((k,i)=>{const p=q.o[i];k.disabled=true;if(p.m)k.insertAdjacentHTML('beforeend',`<small>${p.m}</small>`);if(p===q.x)k.className='yes';else if(k===b)k.className='no'});
+  const f=K().lin?'':(()=>{const d=10**Math.abs(o.at-q.x.at);return `${o.s} is about ${num(d,2)} times ${o.at>q.x.at?'too big':'too small'}.`})();
+  reveal(ok,ok?'Yes':'Not that one',ok?'':f)};
+$('qf').onsubmit=e=>{e.preventDefault();const z=quiz,q=z.q,g=parse($('guess').value);if(z.done)return;if(g===null){$('tip').textContent='Type a number. A rough guess is fine.';return}
+  $('guess').readOnly=true;$('check').hidden=$('help').hidden=true;
+  if(q.pw){const ok=Math.abs(g/q.want-1)<1e-9;return reveal(ok,ok?'Yes':'Not yet',`${g===q.d?'You counted the steps, and each step multiplies by 10. ':''}${q.lo+q.d<0?'−'+-(q.lo+q.d):q.lo+q.d} is ${q.d} steps above ${num(q.lo)}, so it is ${Array(q.d).fill(10).join(' × ')} = ${num(q.want,7)} times.`)}
+  const L=K().lin,d=L?g-q.want:(g/q.want-1)*100,a=Math.abs(d),ok=a<=(L?3:10),mid=a<=(L?8:25),w=q.v.s;
+  reveal(ok,ok?'Close enough':mid?'Right ballpark':'Not yet',`You said ${num(g)} ${w}. Exact is ${num(q.want)} ${w}${a<.05?'':`, so you were ${num(a,2)}${L?'°':'%'} ${d>0?'high':'low'}`}.`)};
+
+// ---------- start, putting back what was there
+const start=d=>{let o=d&&d.c?d:null;if(!o)try{o=JSON.parse(localStorage.getItem('metric-slider'))}catch(e){}
+  if(o&&o.c)S={cat:o.cat,cmp:Number.isInteger(o.cmp)&&Math.abs(o.cmp)<16?o.cmp:3,c:o.c};init();units();render();new ResizeObserver(()=>draw()).observe(tape)};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>quiz?{...S,c:{...S.c,[S.cat]:quiz.keep}}:S);hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+<script>if(!window.claude&&'serviceWorker' in navigator&&/^https:|^http:\/\/localhost/.test(location.href))navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+</body></html>
